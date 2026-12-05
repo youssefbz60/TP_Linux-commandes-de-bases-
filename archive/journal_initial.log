@@ -1,0 +1,6 @@
+08:00 INFO ouverture de la collecte
+08:01 ERREUR capteur C02 indisponible
+08:02 INFO nouvelle tentative
+08:03 erreur mesure absente
+08:04 INFO reprise de la collecte
+08:05 ERREUR erreur de lecture répétée

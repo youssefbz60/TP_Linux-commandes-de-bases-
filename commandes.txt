@@ -1,0 +1,175 @@
+# TP01 - commandes utilisees (exercices 1 a 3)
+# Les lignes qui commencent par # sont des commentaires (alternatives / remarques)
+-------------------------------EXERCICE 1-----------------------------------
+
+# 1.1 chemin absolu du dossier courant
+pwd
+# autres facons : echo $PWD   |   readlink -f .   |   realpath .
+
+# 1.2 creation de l'arborescence
+mkdir -p TP01/{data,resultats,archive,scripts}
+# autres facons :
+#   mkdir TP01 TP01/data TP01/resultats TP01/archive TP01/scripts   (avec -p si TP01 n'existe pas)
+#   mkdir TP01 && cd TP01 && mkdir data resultats archive scripts
+# verification
+ls -lah ./TP01
+# autres facons : ls -R TP01   |   tree TP01   |   find TP01
+
+# 1.3 copie des fichiers avec confirmation (-i)
+cp -i ~/fichiers_tp01/mesures.csv ~/fichiers_tp01/journal.log ./TP01/data
+# autres facons : cp -i ~/fichiers_tp01/* TP01/data/
+#                 cp -i ~/fichiers_tp01/{mesures.csv,journal.log} TP01/data/
+# verification
+ls -l TP01/data
+
+# 1.4 aller de resultats vers data sans chemin absolu
+cd TP01/resultats
+cd ../data
+pwd
+# autres facons : cd ../../data (si on part d'un sous-dossier), cd - pour revenir au dossier precedent
+
+# 1.5 revenir de data vers TP01 et afficher les fichiers caches
+cd ..
+ls -a
+# autres facons : ls -la   |   ls -A (sans . et ..)   |   ls -d .*   |   cd ~/Desktop/TP_Linux/TP01 (absolu)
+
+# 1.6 copie de journal.log vers archive avec un nouveau nom
+cp -i data/journal.log archive/journal_initial.log
+# verification
+ls data archive
+# autres facons : cp -iv ...  (-v affiche ce qui est copie)   |   diff data/journal.log archive/journal_initial.log
+#                 md5sum data/journal.log archive/journal_initial.log (les 2 sommes doivent etre identiques)
+
+# 1.7 creer notes.txt, le renommer, fixer les permissions
+cd archive
+touch notes.txt
+mv notes.txt lecture.txt
+chmod 640 lecture.txt
+ls -l lecture.txt
+# autres facons pour creer : > notes.txt   |   : > notes.txt
+# autres facons pour chmod : chmod u=rw,g=r,o= lecture.txt   |   chmod u+rw,g+r,go-w,o-r lecture.txt
+# autre verification : stat -c "%A %a %n" lecture.txt   (affiche -rw-r----- 640 lecture.txt)
+cd ..
+
+# 1.8 lecture de mesures.csv
+head -n 3 data/mesures.csv
+tail -n 2 data/mesures.csv
+wc -l data/mesures.csv
+# autres facons de compter : wc -l < data/mesures.csv   |   grep -c "" data/mesures.csv
+#                            awk 'END{print NR}' data/mesures.csv   |   sed -n '$=' data/mesures.csv
+# autres facons pour head/tail : sed -n '1,3p' data/mesures.csv   |   sed -n '$p' ... 
+
+# (la suite : exercices 2 et 3 a ajouter ici)
+
+
+----------------------------------- EXERCICE: 2 --------------------------------------------
+# (depuis le dossier TP01)
+
+# 2.1 lignes contenant "erreur" sans tenir compte de la casse
+grep -i "erreur" data/journal.log
+# comparaison avec le journal complet
+cat data/journal.log
+# test sans -i pour voir la difference
+grep "erreur" data/journal.log
+# autres facons : grep --ignore-case "erreur" data/journal.log
+#                 grep -in "erreur" data/journal.log      (avec numeros de ligne)
+#                 grep "[eE][rR][rR][eE][uU][rR]" data/journal.log
+#                 sed -n '/erreur/Ip' data/journal.log
+#                 awk 'tolower($0) ~ /erreur/' data/journal.log
+# comptage pour comparer : wc -l data/journal.log   |   grep -ic "erreur" data/journal.log
+
+# 2.2 fichiers .csv dans TP01 et ses sous-dossiers
+find . -type f -name "*.csv"
+# autres facons : find . -name "*.csv"   |   find . -iname "*.csv"  (ignore la casse)
+#                 find TP01 -name "*.csv"  (depuis le dossier parent)
+#                 find . -name "*.csv" -ls   |   ls -R | grep "\.csv$"   |   tree -P "*.csv"
+
+# 2.3 lignes avec NA + numero de ligne, enregistrees dans un fichier
+grep -n "NA" data/mesures.csv > resultats/valeurs_na.txt
+cat resultats/valeurs_na.txt
+# autres facons : grep -nw "NA" data/mesures.csv  (mot entier)
+#                 cat -n data/mesures.csv | grep "NA"
+#                 awk '/NA/ {print NR":"$0}' data/mesures.csv
+#                 grep -n "NA" data/mesures.csv | tee resultats/valeurs_na.txt  (affiche ET enregistre)
+
+# 2.4 informations detaillees des fichiers de data
+ls -l data
+# autres facons : ls -lh data   |   ls -la data   |   stat data/mesures.csv
+#                 stat -c "%A %a %U %G %n" data/*   (permissions, octal, proprietaire, groupe, nom)
+
+# 2.5 dossier temporaire vide
+mkdir essai_vide
+ls -d essai_vide
+rmdir essai_vide
+ls
+# autres facons : ls -ld essai_vide   |   find . -type d -name "essai_vide"
+# si le dossier est supprime : ls essai_vide -> "No such file or directory"
+
+# 2.6 verification du probleme de casse
+grep -i "erreur" data/Journal.log
+pwd
+ls data
+ls -l data
+find . -iname "journal.log"
+# autres facons : utiliser la touche Tab pour completer le nom automatiquement
+
+
+
+-------------------------------- EXERCICE 3 ----------------------------------
+# (depuis le dossier TP01)
+
+# 3.1 lignes contenant erreur (sans tenir compte de la casse)
+grep -i "erreur" data/journal.log
+
+# 3.2 commande unique : filtrer + compter + enregistrer uniquement le nombre
+grep -i "erreur" data/journal.log | wc -l > resultats/nb_erreurs.txt
+# autres facons : grep -ic "erreur" data/journal.log > resultats/nb_erreurs.txt
+#                 grep -i "erreur" data/journal.log | wc -l | tee resultats/nb_erreurs.txt
+#                 (tee affiche ET enregistre)
+
+# 3.3 verification
+cat resultats/nb_erreurs.txt
+# verification des caracteres caches : cat -A resultats/nb_erreurs.txt
+# pour comparer : grep -io "erreur" data/journal.log | wc -l   (compte les occurrences)
+
+# 3.4 enregistrer les lignes filtrees
+grep -i "erreur" data/journal.log > resultats/erreurs.txt
+cat resultats/erreurs.txt
+# autre facon : grep -i "erreur" data/journal.log | tee resultats/erreurs.txt
+
+# 3.5 date et heure ajoutees a la fin du fichier (2 fois)
+date >> resultats/suivi.txt
+date >> resultats/suivi.txt
+cat resultats/suivi.txt
+wc -l resultats/suivi.txt
+# autres facons : date "+%Y-%m-%d %H:%M:%S" >> resultats/suivi.txt
+#                 echo "$(date)" >> resultats/suivi.txt
+
+---------------------------------------- EXERCICE 4 ------------------------------------------
+# 4.1 creation du script
+nano scripts/analyse.sh
+# autres facons : touch scripts/analyse.sh puis un editeur (nano, vim, gedit)
+#                 cat > scripts/analyse.sh << 'EOF' ... EOF
+
+# 4.4 rendre le script executable + verification
+chmod +x scripts/analyse.sh
+ls -l scripts/analyse.sh
+# autres facons : chmod u+x scripts/analyse.sh   |   chmod 755 scripts/analyse.sh
+#                 stat -c "%A %a %n" scripts/analyse.sh
+
+# 4.5 execution depuis TP01
+./scripts/analyse.sh
+ls resultats
+cat resultats/erreurs_script.txt
+cat resultats/nb_erreurs_script.txt
+# autre facon : bash scripts/analyse.sh  (marche meme sans le droit x)
+
+# 4.6 comparaison avec l'exercice 3
+diff resultats/erreurs.txt resultats/erreurs_script.txt
+diff resultats/nb_erreurs.txt resultats/nb_erreurs_script.txt
+# autres facons : cmp fichier1 fichier2   |   md5sum resultats/*.txt
+
+# verification finale de la structure
+tree
+
+

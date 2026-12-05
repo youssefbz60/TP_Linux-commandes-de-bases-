@@ -1,0 +1,226 @@
+
+1- terminal: c'est une CLI ou bien la fenetre dedie a l'utilisateur pour taper des commandes et donner l'ordere au kernel de l'execute
+shell : est l'interpreteur de commands en generale on peut le considerer comme l'intermidiare entre user et kernel a l'aide des system calls
+
+2-
+-pour creer l'arborescence :
+ $ mkdir -p TP01/{data,resultats,archive,scripts} 
+-pour verifier l'arborescence cree on utilise :
+ $ ls -lah ./TP01 
+--------------------------------------------------------------------------------------------------------------------------------------------
+TP01 - Systemes d'exploitation et Unix
+Compte rendu - Youssef
+
+=========== EXERCICE 1 ===========
+
+1.1 Terminal et shell
+- Terminal : c'est la fenetre (l'interface CLI) dans laquelle l'utilisateur tape ses
+  commandes et voit les resultats.
+- Shell : c'est l'interpreteur de commandes. Il lit ce qu'on tape, le traduit et
+  demande au noyau (kernel) de l'executer grace aux appels systeme (system calls).
+  C'est l'intermediaire entre l'utilisateur et le kernel.
+- Remarque : sur ma machine Kali, le shell par defaut est zsh (echo $SHELL donne
+  /usr/bin/zsh). Les commandes du TP marchent pareil qu'avec Bash.
+- Chemin absolu du dossier courant (pwd) : /home/kali/Desktop/TP_Linux
+
+1.2 Arborescence
+Commande :
+  mkdir -p TP01/{data,resultats,archive,scripts}
+Verification : ls -lah ./TP01  (et aussi tree, ls -R, find)
+Erreurs rencontrees au debut :
+  - j'avais mis des espaces dans les accolades {data, resultats} -> erreur de syntaxe.
+    Il ne faut pas d'espace dans {a,b,c}.
+  - sans l'option -p, mkdir a echoue car TP01 n'existait pas encore. -p cree aussi
+    les dossiers parents.
+
+1.3 Copie avec confirmation
+  cp -i ~/fichiers_tp01/mesures.csv ~/fichiers_tp01/journal.log ./TP01/data
+L'option -i (interactive) demande une confirmation avant d'ecraser un fichier deja
+present, donc ca evite de perdre des donnees par erreur.
+Verification : ls -l TP01/data
+
+1.4 Atteindre data depuis resultats
+  cd ../data
+.. veut dire le dossier parent (TP01), puis on redescend dans data. C'est un chemin
+relatif, on ne part pas de la racine. Verification avec pwd :
+  /home/kali/Desktop/TP_Linux/TP01/data
+
+1.5 Retour a TP01 et fichiers caches
+  cd ..
+  ls -la
+- .  : le dossier courant
+- .. : le dossier parent
+- /  : la racine du systeme (le point de depart de tout l'arbre), c'est aussi le
+       separateur entre les dossiers dans un chemin
+- ~  : le dossier personnel de l'utilisateur (ici /home/kali)
+Les fichiers caches commencent par un point, on les voit avec ls -a.
+
+1.6 Copie avec renommage
+  cp -i data/journal.log archive/journal_initial.log
+Verification : ls data archive -> journal.log est toujours dans data et
+journal_initial.log est bien cree dans archive. Donc c'est une copie, pas un deplacement.
+
+1.7 notes.txt -> lecture.txt et permissions
+  touch notes.txt  /  mv notes.txt lecture.txt  /  chmod 640 lecture.txt
+Resultat de ls -l : -rw-r----- 1 kali kali 0 ... lecture.txt
+Explication :
+  - 1er caractere "-" : c'est un fichier normal (d = dossier)
+  - rw-  proprietaire : lecture + ecriture, pas d'execution
+  - r--  groupe : lecture seulement
+  - ---  autres : aucun droit
+  En octal : r=4, w=2, x=1 donc proprietaire 4+2=6, groupe 4, autres 0 -> 640.
+(Au debut j'avais mis 620 par erreur, ca donnait le droit d'ecriture au groupe et
+pas la lecture. Je l'ai corrige avec 640.)
+
+1.8 Lecture de mesures.csv
+  head -n 3 data/mesures.csv  -> l'en-tete + les 2 premieres observations
+  tail -n 2 data/mesures.csv  -> les 2 dernieres observations (13:00, C01 et C02)
+  wc -l data/mesures.csv      -> 13 lignes
+Nombre d'observations = 13 - 1 (ligne d'en-tete) = 12 observations.
+(Au debut wc -l donnait 0 car mon fichier etait vide, je l'ai rempli avec le contenu
+de l'annexe.)
+
+
+
+=========== EXERCICE 2 ===========
+
+2.1 grep sans tenir compte de la casse
+  grep -i "erreur" data/journal.log
+Resultat : 3 lignes (08:01, 08:03, 08:05) sur 6 lignes au total dans le journal.
+Les 3 lignes qui disparaissent sont les lignes INFO (08:00, 08:02, 08:04), elles ne
+contiennent pas le mot erreur.
+Test sans -i : seulement 2 lignes (08:03 et 08:05). La ligne 08:01 n'apparait pas car
+elle contient ERREUR en majuscules. La ligne 08:05 reste car elle contient aussi
+"erreur" en minuscules. L'option -i sert donc a ignorer la difference
+majuscule/minuscule dans le motif.
+
+2.2 Recherche des fichiers .csv
+  find . -type f -name "*.csv"
+Resultat : ./data/mesures.csv (le seul fichier csv).
+Erreur au debut : j'avais ecrit find . "*.csv" sans -name. find a pris "*.csv" comme
+un deuxieme dossier de depart et a affiche tout le contenu de TP01 avec une erreur
+"No such file or directory". Il faut -name pour chercher par nom.
+
+2.3 Lignes contenant NA
+  grep -n "NA" data/mesures.csv > resultats/valeurs_na.txt
+L'option -n affiche le numero de ligne dans le fichier d'origine. Resultat :
+  6:2026-09-01 10:00,C01,30,NA,OK
+  10:2026-09-01 12:00,C01,NA,48,OK
+Le > enregistre le resultat dans le fichier (il ecrase l'ancien contenu).
+Au debut j'avais utilise cat -n, mais ca numerote les lignes du resultat (1, 2) et pas
+celles du fichier original, donc c'etait faux.
+
+2.4 Permissions de data
+  ls -l data
+mesures.csv  : -rw-rw-r--  (664)
+journal.log  : -rw-rw-r--  (664)
+- 1er caractere "-" : fichier normal
+- proprietaire (rw-) : peut lire et modifier le fichier, pas l'executer
+- groupe (rw-) : peut lire et modifier
+- autres (r--) : peuvent seulement lire
+Aucun des 3 n'a le droit x, donc ces fichiers ne sont pas executables.
+
+2.5 Dossier vide
+  mkdir essai_vide   ->  ls (il apparait)
+  rmdir essai_vide   ->  ls (il a disparu)
+rmdir ne supprime que les dossiers vides. Si le dossier contient quelque chose, il
+refuse et affiche une erreur, ce qui evite de perdre des fichiers par erreur
+(contrairement a rm -r).
+
+2.6 Le probleme de Journal.log
+Le fichier s'appelle journal.log (j minuscule), le camarade a tape Journal.log
+(J majuscule). Sous Linux, les noms de fichiers sont sensibles a la casse, donc ce sont
+deux noms differents et grep affiche "No such file or directory".
+L'option -i ne regle pas le probleme : elle ignore la casse du motif recherche
+("erreur") dans le contenu du fichier, pas la casse du nom du fichier.
+Demarche de verification :
+  1) pwd -> verifier qu'on est dans TP01
+  2) ls data -> regarder le nom exact du fichier
+  3) corriger la commande : grep -i "erreur" data/journal.log
+  (ou find . -iname "journal.log" pour retrouver le fichier sans se soucier de la casse,
+  ou utiliser Tab pour completer automatiquement)
+
+2.7 Difference entre find et grep
+- find cherche des FICHIERS et DOSSIERS selon leurs proprietes (nom, type, taille,
+  date, permissions...). Il repond a la question "ou est le fichier ?".
+  Exemple : find . -name "*.csv"  ->  ./data/mesures.csv
+- grep cherche du TEXTE a l'interieur des fichiers, ligne par ligne. Il repond a la
+  question "quelles lignes contiennent ce mot ?".
+  Exemple : grep -i "erreur" data/journal.log  ->  les 3 lignes qui contiennent erreur
+Les deux se combinent : find . -name "*.log" -exec grep -i "erreur" {} +
+
+
+=========== EXERCICE 2 (correction) ===========
+
+2.3 correction : j'avais refait le fichier avec cat -n, ce qui numerote le resultat et
+pas le fichier d'origine. Version finale : grep -n "NA" data/mesures.csv >
+resultats/valeurs_na.txt (lignes 6 et 10).
+
+=========== EXERCICE 3 ===========
+
+3.1 grep -i "erreur" data/journal.log -> 3 lignes affichees (08:01, 08:03, 08:05).
+J'ai regarde le resultat avant de compter, comme demande.
+
+3.2 Commande unique :
+  grep -i "erreur" data/journal.log | wc -l > resultats/nb_erreurs.txt
+grep garde les lignes qui contiennent erreur, wc -l compte ces lignes, et > enregistre
+seulement le nombre dans le fichier. Le comptage est fait par la commande, pas a l'oeil.
+
+3.3 cat resultats/nb_erreurs.txt -> 3
+Ce nombre represente le nombre de LIGNES qui contiennent le mot erreur (peu importe la
+casse), pas le nombre de fois que le mot apparait. La ligne 08:05 contient erreur 2 fois
+(ERREUR erreur) mais elle est comptee une seule fois. Il y a donc 3 lignes mais 4
+occurrences au total (grep -io "erreur" | wc -l donne 4).
+
+3.4 grep -i "erreur" data/journal.log > resultats/erreurs.txt
+Verification avec cat : le fichier contient bien les 3 lignes filtrees.
+
+3.5 date >> resultats/suivi.txt (fait 2 fois). Avec >> la premiere entree est gardee et
+la nouvelle est ajoutee a la fin. wc -l donne 2 et cat montre 2 dates.
+(L'heure affichee est en EST car c'est le fuseau de ma machine Kali.)
+
+3.6 Roles des operateurs :
+- | (tube/pipe) : envoie la sortie de la commande de gauche comme entree a la commande de
+  droite. Ex : grep ... | wc -l
+- >  : redirige la sortie vers un fichier. Il le cree s'il n'existe pas et ECRASE son
+  contenu s'il existe.
+- >> : redirige aussi vers un fichier mais AJOUTE a la fin sans rien effacer.
+Pourquoi eviter d'utiliser le meme fichier en source et en destination : avec >, le shell
+ouvre et vide le fichier de destination AVANT que la commande ne s'execute. La commande
+lit alors un fichier deja vide et on perd les donnees. Par exemple
+grep -i "erreur" data/journal.log > data/journal.log detruirait le journal.
+
+=========== EXERCICE 4 ===========
+
+4.1 / 4.2 Script scripts/analyse.sh (lance depuis TP01) :
+  #!/bin/bash
+  echo "Fichier source : data/journal.log"
+  grep -i "erreur" data/journal.log > resultats/erreurs_script.txt
+  grep -i "erreur" data/journal.log | wc -l > resultats/nb_erreurs_script.txt
+  cat resultats/nb_erreurs_script.txt
+Il fait dans l'ordre : afficher le fichier source, extraire les lignes erreur, compter
+et enregistrer le nombre, puis afficher le contenu du fichier de comptage.
+Les chemins sont relatifs a TP01, donc le script doit etre lance depuis ce dossier.
+
+4.3 La premiere ligne #!/bin/bash (shebang) dit au systeme quel interpreteur utiliser
+pour executer le script, ici Bash. Sans elle, le script est execute par le shell
+courant (chez moi zsh), ce qui peut changer le comportement. Au debut j'avais ecrit
+"# /bin/zsh" : sans le "!" ce n'est qu'un commentaire, donc ca ne servait a rien.
+
+4.4 Au premier lancement j'ai eu "permission denied" : ls -l montrait -rw-rw-r-- donc
+pas de droit x. Apres chmod +x scripts/analyse.sh, ls -l montre -rwxrwxr-x.
+Le fichier peut maintenant etre execute.
+
+4.5 Execution : ./scripts/analyse.sh depuis TP01. Elle affiche le fichier source puis
+le nombre 3. Les 2 fichiers erreurs_script.txt et nb_erreurs_script.txt sont crees dans
+resultats et leur contenu est correct (3 lignes d'erreurs, et le nombre 3).
+
+4.6 Comparaison avec l'exercice 3 : diff ne montre aucune difference, les resultats
+sont identiques. (Au debut j'avais copie les fichiers avec cp, ce qui ne prouvait rien.
+J'ai supprime les 2 fichiers et relance le script pour qu'il les cree lui-meme.)
+
+4.7 Interet d'un script :
+- on ecrit les commandes une seule fois et on les relance avec une seule ligne
+- on evite les fautes de frappe (comme --ingnore-case que j'ai ecrit par erreur)
+- le resultat est toujours le meme, donc reproductible
+- on gagne du temps pour les taches repetitives, et on peut le partager ou le planifier

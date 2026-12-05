@@ -1,0 +1,3 @@
+08:01 ERREUR capteur C02 indisponible
+08:03 erreur mesure absente
+08:05 ERREUR erreur de lecture répétée
